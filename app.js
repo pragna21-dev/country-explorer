@@ -1,6 +1,6 @@
 const searchForm = document.getElementById("searchForm");
 const countryInput = document.getElementById("countryInput");
-const searchBtn = document.getElementById("searchBtn");
+// const searchBtn = document.getElementById("searchBtn");
 
 const statusMessage = document.getElementById("status");
 const countryList = document.getElementById("countryList");
@@ -8,7 +8,7 @@ const countryList = document.getElementById("countryList");
 const API_URL = "https://api.restcountries.com/countries/v5";
 // const API_URL = 'https://api.restcountries.com/countries/v5?limit=100&response_fields=names.common,flag.emoji,flag.url_png,flag.description,capitals,region,population,languages";
 const API_KEY = "rc_live_3740c5b1dca14c41835d31ea1ea57f08";
-
+let countries;
 function showLoader(container) {
   container.innerHTML = `
     <div class="col-span-full flex justify-center items-center py-10">
@@ -17,15 +17,34 @@ function showLoader(container) {
   `;
 }
 
-searchForm.addEventListener("submit", async (event) => {
+countryInput.addEventListener("input", (event) => {
   event.preventDefault();
-  const countryName = countryInput.value.trim();
-  if (!countryName) {
+  const searchValue = event.target.value.toLowerCase();
+  statusMessage.textContent = "Finding countries...";
+  showLoader(countryList);
+
+  if (!searchValue) {
     countryList.innerHTML = "";
-    statusMessage.textContent = "Please enter a country name.";
+    statusMessage.textContent = "";
+    displayCountries(countries);
     return;
-    await getCountry(countryName);
   }
+
+  const filteredCountries = countries.filter((country) => {
+    const countryName = country.names?.common?.toLowerCase() || "";
+    return countryName.includes(searchValue);
+  });
+ 
+  if (filteredCountries.length === 0) {
+    countryList.innerHTML = `
+      <p class="col-span-full text-center text-slate-500 py-8">
+        No country found!
+      </p>
+    `;
+    statusMessage.textContent = "";
+    return;
+  }
+  displayCountries(filteredCountries);
 });
 async function getCountries() {
   try {
@@ -43,13 +62,10 @@ async function getCountries() {
     }
 
     const result = await response.json();
-    const countries = result.data.objects;
-    if (!countries || countries.length === 0) {
-      statusMessage.textContent = "No countries found.";
-      return;
-    }
+    countries = result.data.objects;
     statusMessage.textContent = "";
-    console.log(countries);
+
+    // console.log(countries);
     displayCountries(countries);
   } catch (error) {
     countryList.innerHTML = "";
@@ -59,6 +75,7 @@ async function getCountries() {
 // Display countries dynamically
 function displayCountries(countries) {
   countryList.innerHTML = "";
+  statusMessage.textContent = "";
   countries.forEach((country) => {
     const name = country.names?.common || "Unknown";
     const flagEmoji = country.flag?.emoji || "";

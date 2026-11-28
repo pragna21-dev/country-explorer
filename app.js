@@ -8,6 +8,15 @@ const countryList = document.getElementById("countryList");
 const API_URL = "https://api.restcountries.com/countries/v5";
 // const API_URL = 'https://api.restcountries.com/countries/v5?limit=100&response_fields=names.common,flag.emoji,flag.url_png,flag.description,capitals,region,population,languages";
 const API_KEY = "rc_live_3740c5b1dca14c41835d31ea1ea57f08";
+
+function showLoader(container) {
+  container.innerHTML = `
+    <div class="col-span-full flex justify-center items-center py-10">
+      <div class="w-8 h-8 border-4 border-purple-200 border-t-purple-600 rounded-full animate-spin"></div>
+    </div>
+  `;
+}
+
 searchForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const countryName = countryInput.value.trim();
@@ -22,6 +31,7 @@ async function getCountries() {
   try {
     statusMessage.textContent = "Loading countries...";
     countryList.innerHTML = "";
+    showLoader(countryList);
     const response = await fetch(API_URL + "?limit=20&response_fields=names.common,flag,capitals,region,population,languages", {
       headers: {
         Authorization: `Bearer ${API_KEY}`,

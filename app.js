@@ -1,14 +1,14 @@
-const searchForm = document.getElementById("searchForm");
 const countryInput = document.getElementById("countryInput");
-// const searchBtn = document.getElementById("searchBtn");
+const regionFilter = document.getElementById("regionFilter");
 
 const statusMessage = document.getElementById("status");
 const countryList = document.getElementById("countryList");
-//const API_URL = "https://restcountries.com/v3.1/all?fields=name,flags,capital,population,region,languages";
+
 const API_URL = "https://api.restcountries.com/countries/v5";
-// const API_URL = 'https://api.restcountries.com/countries/v5?limit=100&response_fields=names.common,flag.emoji,flag.url_png,flag.description,capitals,region,population,languages";
 const API_KEY = "rc_live_3740c5b1dca14c41835d31ea1ea57f08";
+
 let countries;
+
 function showLoader(container) {
   container.innerHTML = `
     <div class="col-span-full flex justify-center items-center py-10">
@@ -29,12 +29,11 @@ countryInput.addEventListener("input", (event) => {
     displayCountries(countries);
     return;
   }
-
   const filteredCountries = countries.filter((country) => {
     const countryName = country.names?.common?.toLowerCase() || "";
     return countryName.includes(searchValue);
   });
- 
+
   if (filteredCountries.length === 0) {
     countryList.innerHTML = `
       <p class="col-span-full text-center text-slate-500 py-8">
@@ -46,12 +45,35 @@ countryInput.addEventListener("input", (event) => {
   }
   displayCountries(filteredCountries);
 });
+
+// Filter when region changes
+regionFilter.addEventListener("change", filterCountries);
+
+function filterCountries() {
+  const selectedRegion = regionFilter.value.toLowerCase();
+  const filteredRegion = countries.filter((element) => {
+    const region = element.region.toLowerCase();
+    return region.includes(selectedRegion);
+  });
+  if (filteredRegion.length === 0) {
+    countryList.innerHTML = `
+      <p class="col-span-full text-center text-slate-500 py-8">
+        No region found!
+      </p>
+    `;
+    statusMessage.textContent = "";
+    return;
+  }
+
+  displayCountries(filteredRegion);
+}
+
 async function getCountries() {
   try {
     statusMessage.textContent = "Loading countries...";
     countryList.innerHTML = "";
     showLoader(countryList);
-    const response = await fetch(API_URL + "?limit=20&response_fields=names.common,flag,capitals,region,population,languages", {
+    const response = await fetch(API_URL + "?limit=30&response_fields=names.common,flag,capitals,region,population,languages", {
       headers: {
         Authorization: `Bearer ${API_KEY}`,
       },
@@ -60,17 +82,21 @@ async function getCountries() {
     if (!response.ok) {
       throw new Error("Failed to fetch countries");
     }
-
     const result = await response.json();
     countries = result.data.objects;
     statusMessage.textContent = "";
-
-    // console.log(countries);
+    loadRegions();
     displayCountries(countries);
   } catch (error) {
     countryList.innerHTML = "";
     console.log(error);
   }
+}
+function loadRegions() {
+  const regions = [...new Set(countries.map((country) => country.region))];
+  regionFilter.innerHTML = `<option value="">All Regions</option>
+  ${regions.map((region) => `<option value="${region}">${region}</option>`).join("")}  
+  `;
 }
 // Display countries dynamically
 function displayCountries(countries) {
@@ -122,4 +148,5 @@ function displayCountries(countries) {
     countryList.appendChild(card);
   });
 }
+//api get
 getCountries();
